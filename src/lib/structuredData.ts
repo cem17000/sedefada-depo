@@ -5,10 +5,13 @@ export const HOME_DESCRIPTIONS: Record<StructuredLang, string> = {
   en: 'A comprehensive guide and archive about Sedef Island, including its history, nature, transport, architecture, memories, historic photographs, maps and island life.',
 };
 
+export const ORGANIZATION_ID = 'https://sedefada.com/#organization';
+export const WEBSITE_ID = 'https://sedefada.com/#website';
+
 export function generateHomeStructuredData(lang: StructuredLang) {
   const homeUrl = lang === 'tr' ? 'https://sedefada.com/' : 'https://sedefada.com/en/';
-  const organizationId = `${homeUrl}#organization`;
-  const websiteId = `${homeUrl}#website`;
+  const organizationId = ORGANIZATION_ID;
+  const websiteId = WEBSITE_ID;
   const webpageId = `${homeUrl}#webpage`;
   const inLanguage = lang === 'tr' ? 'tr-TR' : 'en-US';
 
@@ -17,8 +20,9 @@ export function generateHomeStructuredData(lang: StructuredLang) {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
       '@id': websiteId,
-      name: 'sedefada.com',
-      url: homeUrl,
+      name: 'Sedef Adası',
+      alternateName: 'sedefada.com',
+      url: 'https://sedefada.com/',
       publisher: { '@id': organizationId },
       inLanguage,
     },
@@ -37,11 +41,12 @@ export function generateHomeStructuredData(lang: StructuredLang) {
       '@context': 'https://schema.org',
       '@type': 'Organization',
       '@id': organizationId,
-      name: 'sedefada.com',
-      url: homeUrl,
+      name: 'Sedef Adası',
+      alternateName: 'sedefada.com',
+      url: 'https://sedefada.com/',
       logo: {
         '@type': 'ImageObject',
-        url: `${homeUrl}favicon.png`,
+        url: 'https://sedefada.com/sedef-adasi-all.jpg',
       },
     },
   ];

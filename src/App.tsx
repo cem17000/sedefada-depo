@@ -19,7 +19,7 @@ import content from './data/content.json';
 import { englishNewspaperClipping } from './data/englishNewspaperClipping';
 import { INFORMATION_PAGES } from './lib/information';
 import { getRouteId, normalizeContentLinks, ROUTES, type RouteId } from './lib/routes';
-import { generateHomeStructuredData, serializeJsonLd } from './lib/structuredData';
+import { generateHomeStructuredData, ORGANIZATION_ID, serializeJsonLd, WEBSITE_ID } from './lib/structuredData';
 
 type InformationPageId = keyof typeof INFORMATION_PAGES;
 
@@ -112,57 +112,17 @@ function generateStructuredData(itemId: string, lang: 'tr' | 'en', isCameraView 
     ]
   };
 
-  // WebSite schema (always included)
-  const websiteSchema = {
+  const organizationRef = { "@id": ORGANIZATION_ID };
+  const webPageSchema = {
     "@context": "https://schema.org",
-    "@type": "WebSite",
-    "name": lang === 'tr' ? 'Sedef Adası' : 'Sedef Island',
-    "alternateName": lang === 'tr' ? ['Sedefadası', 'Sedef Adası'] : ['Sedef Island', 'Mother-of-Pearl Island'],
-    "url": homeUrl,
-    "description": lang === 'tr' 
-      ? 'İstanbul Prens Adaları\'nın en küçük ve en doğusundaki ada. Tarih, doğa ve huzurun buluştuğu nokta.'
-      : 'The smallest and easternmost island of Istanbul\'s Princes\' Islands. Where history, nature and tranquility meet.',
-    "inLanguage": lang,
-    "potentialAction": {
-      "@type": "SearchAction",
-      "target": `${baseUrl}/?s={search_term_string}`,
-      "query-input": "required name=search_term_string"
-    }
-  };
-
-  // Organization schema for the website owner
-  const organizationSchema = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": lang === 'tr' ? 'Sedef Adası' : 'Sedef Island',
-    "alternateName": lang === 'tr' ? ['Sedefadası', 'Terebinthos'] : ['Sedef Island', 'Terebinthos'],
-    "url": baseUrl,
-    "logo": {
-      "@type": "ImageObject",
-      "url": `${baseUrl}/favicon.png`,
-      "width": 32,
-      "height": 32
-    },
-    "description": lang === 'tr'
-      ? 'Sedef Adası resmi web sitesi. Ada tarihi, anılar, videolar, ulaşım bilgileri ve canlı Marmara görüntüleri.'
-      : 'Official website of Sedef Island. Island history, memories, videos, transportation info and live Marmara views.',
-    "address": {
-      "@type": "PostalAddress",
-      "addressLocality": lang === 'tr' ? 'Adalar' : 'Adalar',
-      "addressRegion": 'Istanbul',
-      "addressCountry": 'TR',
-      "postalCode": '34977'
-    },
-    "geo": {
-      "@type": "GeoCoordinates",
-      "latitude": "40.8542",
-      "longitude": "29.1247"
-    },
-    "sameAs": [
-      "https://www.facebook.com/sedefada",
-      "https://www.instagram.com/sedefada",
-      "https://twitter.com/sedefada"
-    ]
+    "@type": "WebPage",
+    "@id": `${pageUrl}#webpage`,
+    "url": pageUrl,
+    "name": metadata.title,
+    "description": metadata.description,
+    "isPartOf": { "@id": WEBSITE_ID },
+    "about": organizationRef,
+    "inLanguage": lang === 'tr' ? 'tr-TR' : 'en-US'
   };
 
   // Place schema for Sedef Island (extended with TouristAttraction)
@@ -265,20 +225,8 @@ function generateStructuredData(itemId: string, lang: 'tr' | 'en', isCameraView 
         "inLanguage": lang,
         "datePublished": "2026-05-01",
         "dateModified": `${currentYear}-07-01`,
-        "author": {
-          "@type": "Organization",
-          "name": 'Sedef Adası',
-          "url": baseUrl
-        },
-        "publisher": {
-          "@type": "Organization",
-          "name": 'sedefada.com',
-          "url": baseUrl,
-          "logo": {
-            "@type": "ImageObject",
-            "url": `${baseUrl}/favicon.png`
-          }
-        },
+        "author": organizationRef,
+        "publisher": organizationRef,
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": pageUrl
@@ -395,7 +343,7 @@ function generateStructuredData(itemId: string, lang: 'tr' | 'en', isCameraView 
   }
 
   // Combine all schemas
-  const schemas: any[] = [websiteSchema, breadcrumbSchema, organizationSchema];
+  const schemas: any[] = [webPageSchema, breadcrumbSchema];
   
   // Add island-specific schema for Place pages
   if (metadata.schemaType === 'Place') {
@@ -673,7 +621,7 @@ function AppContent() {
             categories={post.categories}
             type={post.type as 'POST' | 'PAGE'}
             isSimulated={post.isSimulated}
-            hideTitle={['ulasim_tarife', 'sedefada_tarihi', 'videolar', 'kis_baskadir'].includes(post.id)}
+            hideTitle={['ulasim_tarife', 'sedefada_tarihi', 'guncel_gelismeler', 'videolar', 'kis_baskadir'].includes(post.id)}
           />
         ))}
         {activeItem?.id === 'ulasim_tarife' && (

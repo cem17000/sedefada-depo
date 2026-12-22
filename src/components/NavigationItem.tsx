@@ -163,7 +163,7 @@ export function Navigation({ onNavigate, activeItem, renderMobileContent, showMo
 
                 {isActive && activeItem && activeItem.id === config.id && (
                   <div className="mt-2 mb-4 p-4 bg-sedef-card-bg/40 border border-sedef-border rounded-xl md:hidden w-full overflow-hidden">
-                    <h1 className="text-xl font-bold text-sedef-primary mb-4">{getDisplayName(config)}</h1>
+                    <h2 className="text-xl font-bold text-sedef-primary mb-4">{getDisplayName(config)}</h2>
                     {renderMobileContent()}
                   </div>
                 )}

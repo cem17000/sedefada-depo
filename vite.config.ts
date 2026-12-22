@@ -42,7 +42,7 @@ const STATIC_PAGES = [
   { route: 'cesitli-iletisim-bilgisi', itemId: 'iletisim_bilgileri', heading: ['Faydalı Telefonlar', 'Various Contact Information'] },
 ] as const;
 
-const HIDE_POST_TITLE_FOR = new Set(['sedefada_tarihi', 'videolar', 'kis_baskadir', 'ulasim_tarife']);
+const HIDE_POST_TITLE_FOR = new Set(['sedefada_tarihi', 'guncel_gelismeler', 'videolar', 'kis_baskadir', 'ulasim_tarife']);
 
 function getStaticPosts(itemId: string) {
   const item = staticContent.navItems.find((navItem) => navItem.id === itemId);
