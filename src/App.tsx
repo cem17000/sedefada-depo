@@ -824,10 +824,10 @@ function AppContent() {
         </div>
       )}
 
-      <div className={`flex flex-col md:flex-row gap-10 px-6 md:px-16 max-w-7xl mx-auto ${routeId === 'home' ? 'pb-6' : 'pb-6 md:pb-16'} ${isMenuPage ? 'pt-[86px] md:pt-[94px]' : 'pt-2 md:pt-4'}`}>
+      <div className={`flex flex-col md:flex-row gap-10 px-6 md:px-16 max-w-7xl mx-auto ${routeId === 'home' ? 'pb-6' : 'pb-6 md:pb-16'} ${isMenuPage ? 'pt-[86px] md:pt-[94px]' : 'pt-0 md:pt-4'}`}>
         <main className="flex flex-1 flex-col gap-8 min-w-0">
           {routeId === 'home' && (
-            <section className="space-y-4 pt-6 text-sm leading-relaxed text-sedef-primary/90 sm:text-base">
+            <section className="space-y-4 -mt-2 pt-0 md:mt-0 md:pt-6 text-sm leading-relaxed text-sedef-primary/90 sm:text-base">
               {HOME_INTRO[lang].paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
               <p><strong>Sedefada.com</strong>{HOME_INTRO[lang].closing}</p>
             </section>
