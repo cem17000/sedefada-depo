@@ -249,7 +249,7 @@ export function Header() {
                   <li key={item.to}>
                     <Link to={item.to} onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5 rounded-xl px-4 py-1.5 text-sedef-primary transition-colors hover:bg-sedef-accent/10 hover:text-sedef-accent" aria-current={location.pathname === item.to ? 'page' : undefined}>
                       <span className="text-sedef-secondary [&_svg]:h-4 [&_svg]:w-4">{item.icon}</span>
-                      <span className="text-xs font-medium leading-tight">{item.label}</span>
+                      <span className="text-xs md:text-sm font-medium leading-tight">{item.label}</span>
                     </Link>
                   </li>
                 ))}
