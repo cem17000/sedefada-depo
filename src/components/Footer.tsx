@@ -64,7 +64,7 @@ export function Footer() {
       {/* Telif hakkı ve lisans bilgisi */}
       <div className="border-t border-sedef-border pt-6">
         <p className="text-sm text-sedef-secondary text-center">
-          &copy; {new Date().getFullYear()} <strong className="text-sedef-primary">Sedefada.com</strong>
+          &copy; 2027 <strong className="text-sedef-primary">Sedefada.com</strong>
         </p>
         <p className="text-[11px] text-sedef-secondary/60 mt-2 text-center">
           {lang === 'tr' 

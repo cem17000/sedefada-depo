@@ -137,7 +137,7 @@ function maxPerDay(times: string[], values: (number | null)[]): Record<string, n
   return result;
 }
 
-export function WeatherWidget() {
+export function WeatherWidget({ hideTitle = false }: { hideTitle?: boolean }) {
   const { t, lang } = useLanguage();
   const [forecasts, setForecasts] = useState<DayForecast[]>([]);
   const [loading, setLoading] = useState(true);
@@ -217,8 +217,8 @@ export function WeatherWidget() {
     <div className="glass-card p-6">
       <div className="flex items-center justify-between mb-4 border-b border-sedef-border pb-3">
         <div className="flex items-center gap-2">
-          <span className="text-sedef-accent text-base">🌊</span>
-          <h3 className="text-sm font-semibold">{t.weatherTitle}</h3>
+          {!hideTitle && <span className="text-sedef-accent text-base">🌊</span>}
+          {!hideTitle && <h3 className="text-sm font-semibold">{t.weatherTitle}</h3>}
         </div>
         <button
           onClick={fetchWeather}

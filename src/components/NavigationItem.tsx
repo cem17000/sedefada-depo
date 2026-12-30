@@ -1,11 +1,7 @@
-import { useState, useEffect, useLayoutEffect } from 'react';
-import content from '../data/content.json';
-import { BookOpen, Film, Snowflake, Home, Anchor, HelpCircle, Ship, Phone, Globe, Heart, Video, Landmark, Gem, Leaf } from 'lucide-react';
-import { WeatherWidget } from './WeatherWidget';
+import { useState } from 'react';
+import { Anchor } from 'lucide-react';
 import { useLanguage } from '../lib/useLanguage';
 import type { Translations } from '../lib/i18n';
-import { Link } from 'react-router-dom';
-import { ROUTES, type RouteId } from '../lib/routes';
 
 export interface NavItem {
   id: string;
@@ -18,175 +14,7 @@ export interface NavItem {
   childPosts?: number;
 }
 
-const iconMap: Record<string, React.ReactNode> = {
-  'fa-solid fa-landmark': <Landmark className="w-4 h-4" />,
-  'fa-solid fa-gem': <Gem className="w-4 h-4" />,
-  'fa-solid fa-heart': <Heart className="w-4 h-4" />,
-  'fa-solid fa-leaf': <Leaf className="w-4 h-4" />,
-  'fa-solid fa-video': <Video className="w-4 h-4" />,
-  'fa-solid fa-snowflake': <Snowflake className="w-4 h-4" />,
-  'fa-solid fa-ship': <Ship className="w-4 h-4" />,
-  'fa-solid fa-globe': <Globe className="w-4 h-4" />,
-  'fa-solid fa-umbrella-beach': <HelpCircle className="w-4 h-4" />,
-  'fa-solid fa-book-open-reader': <BookOpen className="w-4 h-4" />,
-  'fa-solid fa-film': <Film className="w-4 h-4" />,
-  'fa-solid fa-house-chimney': <Home className="w-4 h-4" />,
-  'fa-solid fa-anchor': <Anchor className="w-4 h-4" />,
-  'fa-solid fa-phone': <Phone className="w-4 h-4" />,
-};
-
-interface NavConfigSource {
-  id: string;
-  type: 'blog' | 'post';
-  displayNameTr?: string;
-  icon: string;
-  blogSlug: string;
-  postId?: string;
-  excludeIds?: string[];
-}
-
-interface NavigationProps {
-  onNavigate: (item: NavItem) => void;
-  activeItem: NavItem | null;
-  renderMobileContent: () => React.ReactNode;
-  showMobileContent?: boolean;
-}
-
-const NAV_CONFIG = (content.navItems as NavConfigSource[])
-  .map((item) => ({
-    ...item,
-    icon: iconMap[item.icon] ?? <HelpCircle className="w-4 h-4" />,
-  })) as Array<NavConfigSource & { icon: React.ReactNode }>;
-
-const NAV_DISPLAY_NAME: Record<string, keyof Translations> = {
-  sedefada_tarihi: 'navHakkinda',
-  guncel_gelismeler: 'navGuncelGelismeler',
-  anilar: 'navYerlesim',
-  ekoloji: 'navEkoloji',
-  videolar: 'navFilmler',
-  kis_baskadir: 'navKis',
-  ulasim_tarife: 'navUlasim',
-  web: 'navWeb',
-  iletisim_bilgileri: 'navIletisim',
-};
-
-type ConfigItemType = typeof NAV_CONFIG[number];
-
-export function Navigation({ onNavigate, activeItem, renderMobileContent, showMobileContent = false }: NavigationProps) {
-  const { t, lang } = useLanguage();
-  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
-  const [activeId, setActiveId] = useState('');
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(max-width: 767px)');
-    const updateViewport = () => setIsMobile(mediaQuery.matches);
-
-    mediaQuery.addEventListener('change', updateViewport);
-    return () => mediaQuery.removeEventListener('change', updateViewport);
-  }, []);
-
-  // activeItem prop değiştiğinde activeId'yi senkronize et (mobil uyumluluk için)
-  useLayoutEffect(() => {
-    if (activeItem && activeItem.id) {
-      setActiveId(activeItem.id);
-    }
-  }, [activeItem]);
-
-  useEffect(() => {
-    if (showMobileContent) setActiveId('');
-  }, [showMobileContent]);
-
-  const getDisplayName = (config: ConfigItemType): string => {
-    const key = NAV_DISPLAY_NAME[config.id];
-    if (key) return t[key] as string;
-    return config.displayNameTr ?? config.id;
-  };
-
-  const getPostCount = (config: ConfigItemType): number => {
-    if (config.type === 'blog') {
-      return content.posts.filter((post) => post.blogSlug === config.blogSlug && !config.excludeIds?.includes(post.id)).length;
-    }
-    return 1;
-  };
-
-  const handleItemClick = (config: ConfigItemType) => {
-    if (isMobile && activeId === config.id) {
-      setActiveId('');
-      onNavigate({} as NavItem);
-      return;
-    }
-
-    setActiveId(config.id);
-
-    const navItem: NavItem = {
-      id: config.id,
-      type: config.type,
-      displayName: getDisplayName(config),
-      icon: config.icon,
-      blogSlug: config.blogSlug,
-      postId: config.type === 'post' ? config.postId : undefined,
-      excludeIds: config.excludeIds,
-      childPosts: getPostCount(config),
-    };
-
-    onNavigate(navItem);
-  };
-
-  return (
-    <aside className="w-full md:w-80 flex-shrink-0 flex flex-col gap-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-sedef-secondary mb-3 pl-2">
-          {t.navCategories}
-        </p>
-        <nav className="flex flex-col gap-2">
-          {NAV_CONFIG.map((config) => {
-            const isActive = activeId === config.id;
-
-            return (
-              <div key={config.id} className="flex flex-col w-full">
-                <Link
-                  to={ROUTES[config.id as RouteId][lang]}
-                  onClick={(event) => {
-                    if (isMobile && isActive) event.preventDefault();
-                    handleItemClick(config);
-                  }}
-                  className={`nav-item w-full ${isActive ? 'active border-sedef-accent bg-sedef-card-bg shadow-lg translate-x-1' : ''}`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className={isActive ? 'text-sedef-accent' : 'text-sedef-secondary'}>
-                      {config.icon}
-                    </span>
-                    <span className="text-sm font-medium text-sedef-primary">{getDisplayName(config)}</span>
-                  </div>
-                  {/* Sayı sayaçlarının basıldığı yuvarlak badge alanı burası da dahil olmak üzere tamamen temizlendi */}
-                </Link>
-
-                {isActive && activeItem && activeItem.id === config.id && (
-                  <div className="mt-2 mb-4 p-4 bg-sedef-card-bg/40 border border-sedef-border rounded-xl md:hidden w-full overflow-hidden">
-                    <h2 className="text-xl font-bold text-sedef-primary mb-4">{getDisplayName(config)}</h2>
-                    {renderMobileContent()}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </nav>
-      </div>
-
-      {showMobileContent && (
-        <div className="mt-2 mb-4 md:hidden w-full overflow-hidden">
-          {renderMobileContent()}
-        </div>
-      )}
-
-      <WeatherWidget />
-      <DistanceCalculator />
-      <MoonCycleWidget />
-    </aside>
-  );
-}
-
-function DistanceCalculator() {
+export function DistanceCalculator({ hideTitle = false }: { hideTitle?: boolean }) {
   const { t } = useLanguage();
   const [distance, setDistance] = useState(6.0);
   const speed = 18;
@@ -216,10 +44,12 @@ function DistanceCalculator() {
 
   return (
     <div className="glass-card p-6">
-      <div className="flex items-center gap-2 mb-4 border-b border-sedef-border pb-3">
-        <Anchor className="w-4 h-4 text-sedef-accent" />
-        <h3 className="text-sm font-semibold">{t.distTitle}</h3>
-      </div>
+      {!hideTitle && (
+        <div className="flex items-center gap-2 mb-4 border-b border-sedef-border pb-3">
+          <Anchor className="w-4 h-4 text-sedef-accent" />
+          <h3 className="text-sm font-semibold">{t.distTitle}</h3>
+        </div>
+      )}
 
       <p className="text-xs text-sedef-secondary mb-3 leading-relaxed">
         {t.distSubtitle}
@@ -319,7 +149,7 @@ function getMoonPhaseInfo(_phase: number, age: number, t: Translations): MoonPha
   return { name: t.moonWaningCrescent, emoji: '🌘', description: t.moonWaningCrescentDesc, doList: [...t.moonWanCrDo], dontList: [...t.moonWanCrDont] };
 }
 
-function MoonCycleWidget() {
+export function MoonCycleWidget({ hideTitle = false }: { hideTitle?: boolean }) {
   const { t } = useLanguage();
   const now = new Date();
   const { phase, age } = getMoonPhase(now);
@@ -330,10 +160,12 @@ function MoonCycleWidget() {
 
   return (
     <div className="glass-card p-6">
-      <div className="flex items-center gap-2 mb-4 border-b border-sedef-border pb-3">
-        <span className="text-sedef-accent text-base">🌙</span>
-        <h3 className="text-sm font-semibold">{t.moonTitle}</h3>
-      </div>
+      {!hideTitle && (
+        <div className="flex items-center gap-2 mb-4 border-b border-sedef-border pb-3">
+          <span className="text-sedef-accent text-base">🌙</span>
+          <h3 className="text-sm font-semibold">{t.moonTitle}</h3>
+        </div>
+      )}
 
       <div className="flex items-center gap-4 mb-4 bg-sedef-bg/20 border border-sedef-border rounded-lg p-3">
         <div className="flex-shrink-0">

@@ -12,6 +12,7 @@ export interface SEOData {
   };
   ogImage?: string;
   ogType?: string;
+  ogLocale?: 'tr_TR' | 'en_US';
   keywords?: string[];
   noIndex?: boolean;
 }
@@ -27,32 +28,39 @@ export function useSEO(data: SEOData) {
     // Update or create meta description
     updateMetaTag('name', 'description', data.description);
 
-    // Update keywords if provided
+    // Update keywords if provided, otherwise remove stale keywords
     if (data.keywords && data.keywords.length > 0) {
       updateMetaTag('name', 'keywords', data.keywords.join(', '));
+    } else {
+      removeMetaTag('name', 'keywords');
     }
 
-    // Set canonical URL
-    const canonicalUrl = data.canonicalUrl || BASE_URL;
-    updateCanonicalLink(canonicalUrl);
+    // Set canonical URL (do not default to home page on noIndex/404 pages)
+    if (data.noIndex && !data.canonicalUrl) {
+      removeCanonicalLink();
+      removeMetaTag('property', 'og:url');
+    } else {
+      const canonicalUrl = data.canonicalUrl || BASE_URL;
+      updateCanonicalLink(canonicalUrl);
+      updateMetaTag('property', 'og:url', canonicalUrl);
+    }
+
     if (data.alternateUrls) {
       updateAlternateLink('tr', data.alternateUrls.tr);
       updateAlternateLink('en', data.alternateUrls.en);
       updateAlternateLink('x-default', data.alternateUrls.default);
+    } else {
+      removeAlternateLinks();
     }
 
     // Update Open Graph tags
+    const ogLocale = data.ogLocale ?? (document.documentElement.lang === 'en' ? 'en_US' : 'tr_TR');
     updateMetaTag('property', 'og:title', data.title);
     updateMetaTag('property', 'og:description', data.description);
-    updateMetaTag('property', 'og:url', canonicalUrl);
-    
-    if (data.ogImage) {
-      updateMetaTag('property', 'og:image', data.ogImage);
-    }
-    
-    if (data.ogType) {
-      updateMetaTag('property', 'og:type', data.ogType);
-    }
+    updateMetaTag('property', 'og:locale', ogLocale);
+    updateMetaTag('property', 'og:locale:alternate', ogLocale === 'en_US' ? 'tr_TR' : 'en_US');
+    updateMetaTag('property', 'og:type', data.ogType || 'website');
+    updateMetaTag('property', 'og:image', data.ogImage || `${BASE_URL}/sedef-adasi-all.jpg`);
 
     // Update Twitter Card tags
     updateMetaTag('name', 'twitter:title', data.title);
@@ -66,7 +74,11 @@ export function useSEO(data: SEOData) {
     return () => {
       document.title = originalTitle;
     };
-  }, [data.title, data.description, data.canonicalUrl, data.alternateUrls, data.ogImage, data.ogType, data.keywords, data.noIndex]);
+  }, [data.title, data.description, data.canonicalUrl, data.alternateUrls, data.ogImage, data.ogType, data.ogLocale, data.keywords, data.noIndex]);
+}
+
+function removeMetaTag(attributeType: 'name' | 'property', attributeName: string) {
+  document.querySelector(`meta[${attributeType}="${attributeName}"]`)?.remove();
 }
 
 function updateMetaTag(attributeType: 'name' | 'property', attributeName: string, content: string) {
@@ -94,6 +106,14 @@ function updateCanonicalLink(url: string) {
   canonicalLink.href = url;
 }
 
+function removeCanonicalLink() {
+  document.querySelector('link[rel="canonical"]')?.remove();
+}
+
+function removeAlternateLinks() {
+  document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((el) => el.remove());
+}
+
 function updateAlternateLink(language: 'tr' | 'en' | 'x-default', url: string) {
   let alternateLink = document.querySelector(`link[rel="alternate"][hreflang="${language}"]`) as HTMLLinkElement;
 
@@ -114,6 +134,39 @@ export function getPageSEO(
   customData?: Partial<SEOData>
 ): SEOData {
   const pages: Record<string, { title: string; description: string; keywords: string[] }> = {
+    'meteorolojik_tahmin': {
+      title: lang === 'tr'
+        ? 'Meteorolojik Tahmin - Sedef Adası Hava Durumu | sedefada.com'
+        : 'Weather Forecast - Sedef Island Weather | sedefada.com',
+      description: lang === 'tr'
+        ? 'Sedef Adası için güncel hava sıcaklığı, rüzgar, yağış ve hava durumu tahmini. Ada ziyareti ve açık hava planlarınız için meteorolojik verileri inceleyin.'
+        : 'View current temperature, wind, precipitation and weather forecasts for Sedef Island. Check live meteorological data for island visits and outdoor plans.',
+      keywords: lang === 'tr'
+        ? ['Sedef Adası hava durumu', 'meteorolojik tahmin', 'Marmara hava durumu', 'Sedef Adası rüzgar']
+        : ['Sedef Island weather', 'weather forecast', 'Marmara weather', 'Sedef Island wind']
+    },
+    'ulasim_deniz_mesafeleri': {
+      title: lang === 'tr'
+        ? 'Ulaşım ve Deniz Mesafeleri - Sedef Adası | sedefada.com'
+        : 'Transportation and Sea Distances - Sedef Island | sedefada.com',
+      description: lang === 'tr'
+        ? 'Sedef Adası, Prens Adaları ve çevresindeki noktalar arasındaki deniz mesafelerini hesaplayın. Ada rotaları ve iskeleler için ulaşım mesafelerine bakın.'
+        : 'Calculate sea distances between Sedef Island, the Princes Islands and nearby locations. Check transportation distances for island routes and piers.',
+      keywords: lang === 'tr'
+        ? ['Sedef Adası deniz mesafesi', 'Prens Adaları mesafe', 'Ada ulaşımı', 'deniz rotası']
+        : ['Sedef Island sea distance', 'Princes Islands distance', 'island transportation', 'sea route']
+    },
+    'ay_dongusu_tarim': {
+      title: lang === 'tr'
+        ? 'Ay Döngüsü & Tarım Rehberi - Sedef Adası | sedefada.com'
+        : 'Moon Cycle & Farming Guide - Sedef Island | sedefada.com',
+      description: lang === 'tr'
+        ? 'Ayın evrelerine göre Sedef Adası bahçe ve tarım çalışmalarını planlayın. Ekimin, dikimin ve bakımın uygun dönemlerini ay döngüsüne göre inceleyin.'
+        : 'Plan gardening and farming activities around Sedef Island according to the moon phases. Explore suitable planting, sowing and maintenance periods.',
+      keywords: lang === 'tr'
+        ? ['ay döngüsü tarım', 'Ay takvimi', 'bahçe çalışmaları', 'dikim takvimi']
+        : ['moon cycle farming', 'lunar calendar', 'gardening calendar', 'planting calendar']
+    },
     'sedefada_tarihi': {
       title: lang === 'tr' 
         ? 'Sedef Adası Tarihi - İstanbul\'un Gizli Cenneti | sedefada.com' 
@@ -235,6 +288,7 @@ export function getPageSEO(
       keywords: lang === 'tr'
         ? ['sedef adası', 'prens adaları', 'istanbul adaları', 'marmara denizi', 'Sedef Adası gezisi', 'İstanbul\'un adaları']
         : ['sedef island', 'princes islands', 'istanbul islands', 'sea of marmara', 'Sedef Island tour', 'Istanbul islands'],
+      ogLocale: lang === 'en' ? 'en_US' : 'tr_TR',
       ...customData
     };
   }
@@ -249,6 +303,7 @@ export function getPageSEO(
     title: page.title,
     description: page.description,
     keywords: page.keywords,
+    ogLocale: lang === 'en' ? 'en_US' : 'tr_TR',
     canonicalUrl: lang === 'tr' ? turkishUrl : englishUrl,
     alternateUrls: {
       tr: turkishUrl,

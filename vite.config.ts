@@ -5,9 +5,10 @@ import { ViteImageOptimizer } from 'vite-plugin-image-optimizer';
 import { getPageSEO } from './src/lib/useSEO';
 import { parseEcologyText } from './src/lib/ecology';
 import { INFORMATION_PAGES } from './src/lib/information';
+import { HOME_INTRO } from './src/lib/homeIntro';
 import { englishNewspaperClipping } from './src/data/englishNewspaperClipping';
 import { getRouteId, localizedPath, normalizeContentLinks, ROUTES, type RouteId } from './src/lib/routes';
-import { generateHomeStructuredData, serializeJsonLd } from './src/lib/structuredData';
+import { generateHomeStructuredData, generateToolStructuredData, serializeJsonLd } from './src/lib/structuredData';
 
 interface StaticNavItem {
   id: string;
@@ -40,6 +41,9 @@ const STATIC_PAGES = [
   { route: 'web-canli', itemId: 'web', heading: ['Canlı Marmara Görüntüsü', 'Live Marmara View'] },
   { route: 'web-canli/kamera', itemId: 'web', heading: ['Canlı Marmara Görüntüsü', 'Live Marmara View'] },
   { route: 'cesitli-iletisim-bilgisi', itemId: 'iletisim_bilgileri', heading: ['Faydalı Telefonlar', 'Various Contact Information'] },
+  { route: 'meteorolojik-tahmin', itemId: 'meteorolojik_tahmin', heading: ['Meteorolojik Tahmin', 'Weather Forecast'] },
+  { route: 'ulasim-deniz-mesafeleri', itemId: 'ulasim_deniz_mesafeleri', heading: ['Ulaşım ve Deniz Mesafeleri', 'Transportation and Sea Distances'] },
+  { route: 'ay-dongusu-tarim-rehberi', itemId: 'ay_dongusu_tarim', heading: ['Ay Döngüsü & Tarım Rehberi', 'Moon Cycle & Farming Guide'] },
 ] as const;
 
 const HIDE_POST_TITLE_FOR = new Set(['sedefada_tarihi', 'guncel_gelismeler', 'videolar', 'kis_baskadir', 'ulasim_tarife']);
@@ -57,6 +61,55 @@ function getStaticPosts(itemId: string) {
 
 function escapeHtml(text: string) {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function renderToolStatic(itemId: string, lang: 'tr' | 'en') {
+  const tools = {
+    meteorolojik_tahmin: {
+      tr: {
+        title: 'Meteorolojik Tahmin',
+        description: 'Sedef Adası için hava sıcaklığı, rüzgar, yağış ve hava durumu bilgilerini güncel verilerle inceleyin.',
+        notice: 'Hava durumu hesaplamalarının ve güncel verilerin görüntülenmesi için JavaScript etkin olmalıdır.',
+      },
+      en: {
+        title: 'Weather Forecast',
+        description: 'Check temperature, wind, precipitation and weather conditions for Sedef Island using current data.',
+        notice: 'JavaScript must be enabled to display weather calculations and current data.',
+      },
+    },
+    ulasim_deniz_mesafeleri: {
+      tr: {
+        title: 'Ulaşım ve Deniz Mesafeleri',
+        description: 'Sedef Adası, Prens Adaları ve çevresindeki noktalar arasındaki deniz mesafelerini ve ulaşım rotalarını hesaplayın.',
+        notice: 'Mesafe hesaplamalarının kullanılabilmesi için JavaScript etkin olmalıdır.',
+      },
+      en: {
+        title: 'Transportation and Sea Distances',
+        description: 'Calculate sea distances and transportation routes around Sedef Island and the Princes Islands.',
+        notice: 'JavaScript must be enabled to use the distance calculator.',
+      },
+    },
+    ay_dongusu_tarim: {
+      tr: {
+        title: 'Ay Döngüsü & Tarım Rehberi',
+        description: 'Ayın evrelerine göre bahçe ve tarım çalışmalarını planlayın; ekim, dikim ve bakım dönemlerini inceleyin.',
+        notice: 'Ay döngüsü hesaplamalarının kullanılabilmesi için JavaScript etkin olmalıdır.',
+      },
+      en: {
+        title: 'Moon Cycle & Farming Guide',
+        description: 'Plan gardening and farming activities by the moon phases, including sowing, planting and maintenance periods.',
+        notice: 'JavaScript must be enabled to use the moon cycle calculations.',
+      },
+    },
+  } as const;
+  if (!(itemId in tools)) return '';
+  const tool = tools[itemId as keyof typeof tools][lang];
+  return `<main class="seo-static-page">
+    <header class="seo-static-header"><a href="${lang === 'tr' ? '/' : '/en/'}">sedefada.com</a><a href="${lang === 'tr' ? '/' : '/en/'}">${lang === 'tr' ? 'Ana Sayfa' : 'Home'}</a></header>
+    <h1>${escapeHtml(tool.title)}</h1>
+    <p>${escapeHtml(tool.description)}</p>
+    <p><strong>${escapeHtml(tool.notice)}</strong></p>
+  </main>`;
 }
 
 function renderEcology(lang: 'tr' | 'en') {
@@ -93,6 +146,8 @@ function renderHome(lang: 'tr' | 'en') {
   return `<main class="seo-static-page">
     <h1>${lang === 'tr' ? 'Sedef Adası' : 'Sedef Island'}</h1>
     <p>${lang === 'tr' ? "İstanbul Prens Adaları'nın en küçük ve en doğusundaki ada. Tarih, doğa ve huzurun buluştuğu nokta." : "The smallest and easternmost of Istanbul's Princes' Islands. Where history, nature and tranquility meet."}</p>
+    ${HOME_INTRO[lang].paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('\n    ')}
+    <p><strong>Sedefada.com</strong>${escapeHtml(HOME_INTRO[lang].closing)}</p>
     <nav aria-label="${lang === 'tr' ? 'Sedef Adası sayfaları' : 'Sedef Island pages'}"><ul>${STATIC_PAGES.filter((page) => page.route !== 'web-canli/kamera').map((page) => `<li><a href="${localizedPath(`/${page.route}/`, lang)}">${escapeHtml(page.heading[lang === 'tr' ? 0 : 1])}</a></li>`).join('')}</ul></nav>
   </main>`;
 }
@@ -121,8 +176,18 @@ function renderStaticPage(
     },
   });
   const canonicalUrl = metadata.canonicalUrl!;
+  const ogLocale = metadata.ogLocale ?? (lang === 'en' ? 'en_US' : 'tr_TR');
+  const ogLocaleAlternate = ogLocale === 'en_US' ? 'tr_TR' : 'en_US';
+  const ogImage = metadata.ogImage ?? 'https://sedefada.com/sedef-adasi-all.jpg';
+  const toolRouteIds = ['meteorolojik_tahmin', 'ulasim_deniz_mesafeleri', 'ay_dongusu_tarim'] as const;
+  const toolJsonLd = toolRouteIds.includes(routeId as typeof toolRouteIds[number])
+    ? serializeJsonLd(generateToolStructuredData(routeId as typeof toolRouteIds[number], lang))
+    : null;
   const stylesheetLink = stylesheet ? `<link rel="stylesheet" href="/${stylesheet}" />` : '';
   const script = entryScript ? `<script type="module" crossorigin src="/${entryScript}"></script>` : '';
+  const toolJsonLdScript = toolJsonLd
+    ? `<script type="application/ld+json" data-sedefada-jsonld="true">${toolJsonLd}</script>`
+    : '';
 
   return `<!doctype html>
 <html lang="${lang}">
@@ -140,11 +205,15 @@ function renderStaticPage(
     <meta property="og:description" content="${escapeHtml(metadata.description)}" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="${canonicalUrl}" />
+    <meta property="og:image" content="${escapeHtml(ogImage)}" />
+    <meta property="og:locale" content="${ogLocale}" />
+    <meta property="og:locale:alternate" content="${ogLocaleAlternate}" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
     ${stylesheetLink}
+    ${toolJsonLdScript}
     <style>
       .seo-static-page { max-width: 76rem; margin: 0 auto; padding: 6rem 1.5rem 3rem; }
       .seo-static-page h1 { font-size: 2rem; }
@@ -191,10 +260,13 @@ function staticSeoPages(): Plugin {
       for (const page of STATIC_PAGES) {
         for (const lang of ['tr', 'en'] as const) {
           const localizedRoute = localizedPath(`/${page.route}/`, lang)!.replace(/^\/|\/$/g, '');
+            const toolContent = ['meteorolojik_tahmin', 'ulasim_deniz_mesafeleri', 'ay_dongusu_tarim'].includes(page.itemId)
+              ? renderToolStatic(page.itemId, lang)
+              : undefined;
           this.emitFile({
             type: 'asset',
             fileName: `${localizedRoute}/index.html`,
-            source: renderStaticPage(localizedRoute, page.itemId, page.heading[lang === 'tr' ? 0 : 1], lang, stylesheet, entryScript),
+              source: renderStaticPage(localizedRoute, page.itemId, page.heading[lang === 'tr' ? 0 : 1], lang, stylesheet, entryScript, toolContent),
           });
         }
       }
@@ -283,6 +355,18 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
+        manualChunks(id) {
+          if (
+            id.includes('/node_modules/react/') ||
+            id.includes('/node_modules/react-dom/') ||
+            id.includes('/node_modules/scheduler/') ||
+            id.includes('/node_modules/react-router/') ||
+            id.includes('/node_modules/react-router-dom/') ||
+            id.includes('/node_modules/@remix-run/')
+          ) {
+            return 'react-vendor';
+          }
+        },
         // Resimleri ayrı bir klasöre topla
         assetFileNames: (assetInfo) => {
           const extType = (assetInfo.name ?? '').split('.').at(1);

@@ -52,6 +52,49 @@ export function generateHomeStructuredData(lang: StructuredLang) {
   ];
 }
 
+export function generateToolStructuredData(
+  routeId: 'meteorolojik_tahmin' | 'ulasim_deniz_mesafeleri' | 'ay_dongusu_tarim',
+  lang: StructuredLang,
+) {
+  const paths = {
+    meteorolojik_tahmin: { tr: '/meteorolojik-tahmin/', en: '/en/weather-forecast/' },
+    ulasim_deniz_mesafeleri: { tr: '/ulasim-deniz-mesafeleri/', en: '/en/sea-distances/' },
+    ay_dongusu_tarim: { tr: '/ay-dongusu-tarim-rehberi/', en: '/en/moon-cycle-farming-guide/' },
+  };
+  const names = {
+    meteorolojik_tahmin: { tr: 'Meteorolojik Tahmin', en: 'Weather Forecast' },
+    ulasim_deniz_mesafeleri: { tr: 'Ulaşım ve Deniz Mesafeleri', en: 'Transportation and Sea Distances' },
+    ay_dongusu_tarim: { tr: 'Ay Döngüsü & Tarım Rehberi', en: 'Moon Cycle & Farming Guide' },
+  };
+  const descriptions = {
+    meteorolojik_tahmin: {
+      tr: 'Sedef Adası için güncel hava sıcaklığı, rüzgar, yağış ve hava durumu tahmini.',
+      en: 'Current temperature, wind, precipitation and weather forecast for Sedef Island.',
+    },
+    ulasim_deniz_mesafeleri: {
+      tr: 'Sedef Adası, Prens Adaları ve çevresindeki noktalar arasındaki deniz mesafelerini hesaplama aracıdır.',
+      en: 'A tool for calculating sea distances between Sedef Island, the Princes Islands and nearby locations.',
+    },
+    ay_dongusu_tarim: {
+      tr: 'Ayın evrelerine göre bahçe ve tarım çalışmalarını planlama aracıdır.',
+      en: 'A tool for planning gardening and farming activities according to the moon phases.',
+    },
+  };
+  const url = `https://sedefada.com${paths[routeId][lang]}`;
+  return [{
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    '@id': `${url}#application`,
+    name: names[routeId][lang],
+    description: descriptions[routeId][lang],
+    url,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any',
+    inLanguage: lang === 'tr' ? 'tr-TR' : 'en-US',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'TRY' },
+  }];
+}
+
 export function serializeJsonLd(value: unknown): string {
   return JSON.stringify(value)
     .replace(/&/g, '\\u0026')

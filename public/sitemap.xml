@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://sedefada.com/</loc>
     <lastmod>2026-09-29</lastmod>
@@ -143,5 +144,59 @@
   </url>
   <url>
     <loc>https://sedefada.com/en/privacy-cookies/</loc>
+  </url>
+  <url>
+    <loc>https://sedefada.com/meteorolojik-tahmin/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>hourly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sedefada.com/meteorolojik-tahmin/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://sedefada.com/en/weather-forecast/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sedefada.com/meteorolojik-tahmin/" />
+  </url>
+  <url>
+    <loc>https://sedefada.com/en/weather-forecast/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>hourly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sedefada.com/meteorolojik-tahmin/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://sedefada.com/en/weather-forecast/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sedefada.com/meteorolojik-tahmin/" />
+  </url>
+  <url>
+    <loc>https://sedefada.com/ulasim-deniz-mesafeleri/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sedefada.com/ulasim-deniz-mesafeleri/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://sedefada.com/en/sea-distances/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sedefada.com/ulasim-deniz-mesafeleri/" />
+  </url>
+  <url>
+    <loc>https://sedefada.com/en/sea-distances/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sedefada.com/ulasim-deniz-mesafeleri/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://sedefada.com/en/sea-distances/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sedefada.com/ulasim-deniz-mesafeleri/" />
+  </url>
+  <url>
+    <loc>https://sedefada.com/ay-dongusu-tarim-rehberi/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sedefada.com/ay-dongusu-tarim-rehberi/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://sedefada.com/en/moon-cycle-farming-guide/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sedefada.com/ay-dongusu-tarim-rehberi/" />
+  </url>
+  <url>
+    <loc>https://sedefada.com/en/moon-cycle-farming-guide/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sedefada.com/ay-dongusu-tarim-rehberi/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://sedefada.com/en/moon-cycle-farming-guide/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sedefada.com/ay-dongusu-tarim-rehberi/" />
   </url>
 </urlset>

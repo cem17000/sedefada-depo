@@ -1,30 +1,66 @@
-import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, useLocation, useNavigate, Link } from 'react-router-dom';
 import { Header } from './components/Header';
-import { NotFoundPage } from './components/NotFoundPage';
+import { NavigationIcon } from './components/NavigationIcon';
 import { HeroBanner } from './components/HeroBanner';
-import { Navigation, type NavItem } from './components/NavigationItem';
+import type { NavItem } from './components/NavigationItem';
 import { BlogCard } from './components/BlogCard';
-import { Gallery } from './components/Gallery';
 import { Footer } from './components/Footer';
-import { MarmarayWidget } from './components/MarmarayWidget';
-import { MetroRouteFinder } from './components/MetroRouteFinder';
 import { FAQSection } from './components/FAQSection';
-import { EcologyPage } from './components/EcologyPage';
-import { LiveCamera } from './components/LiveCamera';
+const NotFoundPage = lazy(() => import('./components/NotFoundPage').then((module) => ({ default: module.NotFoundPage })));
+const DistanceCalculator = lazy(() => import('./components/NavigationItem').then((module) => ({ default: module.DistanceCalculator })));
+const MoonCycleWidget = lazy(() => import('./components/NavigationItem').then((module) => ({ default: module.MoonCycleWidget })));
+const Gallery = lazy(() => import('./components/Gallery').then((module) => ({ default: module.Gallery })));
+const MarmarayWidget = lazy(() => import('./components/MarmarayWidget').then((module) => ({ default: module.MarmarayWidget })));
+const MetroRouteFinder = lazy(() => import('./components/MetroRouteFinder').then((module) => ({ default: module.MetroRouteFinder })));
+const WeatherWidget = lazy(() => import('./components/WeatherWidget').then((module) => ({ default: module.WeatherWidget })));
+const EcologyPage = lazy(() => import('./components/EcologyPage').then((module) => ({ default: module.EcologyPage })));
+const LiveCamera = lazy(() => import('./components/LiveCamera').then((module) => ({ default: module.LiveCamera })));
 import { X } from 'lucide-react';
 import { useLanguage } from './lib/useLanguage';
 import { useSEO, getPageSEO } from './lib/useSEO';
-import content from './data/content.json';
-import { englishNewspaperClipping } from './data/englishNewspaperClipping';
+import { NAV_ITEMS, loadPageContent, type ContentPost } from './lib/contentLoader';
 import { INFORMATION_PAGES } from './lib/information';
+import { HOME_INTRO } from './lib/homeIntro';
 import { getRouteId, normalizeContentLinks, ROUTES, type RouteId } from './lib/routes';
-import { generateHomeStructuredData, ORGANIZATION_ID, serializeJsonLd, WEBSITE_ID } from './lib/structuredData';
+import { generateHomeStructuredData, generateToolStructuredData, ORGANIZATION_ID, serializeJsonLd, WEBSITE_ID } from './lib/structuredData';
 
 type InformationPageId = keyof typeof INFORMATION_PAGES;
+type ToolPageId = 'meteorolojik_tahmin' | 'ulasim_deniz_mesafeleri' | 'ay_dongusu_tarim';
+
+function PageCloseButton({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-sedef-border bg-sedef-card-bg text-sedef-secondary transition-colors hover:border-sedef-accent hover:text-sedef-accent focus:outline-none focus:ring-2 focus:ring-sedef-accent"
+      aria-label={label}
+    >
+      <X className="h-5 w-5" aria-hidden="true" />
+    </button>
+  );
+}
 
 // Page metadata for SEO
 const PAGE_METADATA: Record<string, { title: string; description: string; schemaType: string; keywords?: string[] }> = {
+  'meteorolojik_tahmin': {
+    title: 'Meteorolojik Tahmin - Sedef Adası Hava Durumu',
+    description: 'Sedef Adası için güncel hava sıcaklığı, rüzgar, yağış ve hava durumu tahmini.',
+    schemaType: 'WebApplication',
+    keywords: ['Sedef Adası hava durumu', 'meteorolojik tahmin', 'Marmara hava durumu']
+  },
+  'ulasim_deniz_mesafeleri': {
+    title: 'Ulaşım ve Deniz Mesafeleri - Sedef Adası',
+    description: 'Sedef Adası, Prens Adaları ve çevresindeki noktalar arasındaki deniz mesafelerini hesaplama aracıdır.',
+    schemaType: 'WebApplication',
+    keywords: ['Sedef Adası deniz mesafesi', 'Prens Adaları mesafe', 'deniz rotası']
+  },
+  'ay_dongusu_tarim': {
+    title: 'Ay Döngüsü & Tarım Rehberi - Sedef Adası',
+    description: 'Ayın evrelerine göre bahçe ve tarım çalışmalarını planlama aracıdır.',
+    schemaType: 'WebApplication',
+    keywords: ['ay döngüsü tarım', 'Ay takvimi', 'bahçe çalışmaları']
+  },
   'sedefada_tarihi': {
     title: 'Sedef Adası ve Tarihi - İstanbul\'un Gizli Cenneti',
     description: 'Sedef Adası, İstanbul Prens Adaları\'nın en küçük ve en doğusundaki ada. Bizans döneminden günümüze tarihçesi, doğal güzellikleri ve coğrafi özellikleri hakkında kapsamlı bilgi.',
@@ -383,7 +419,12 @@ function AppContent() {
   const { t, lang } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
-  const isCameraView = getRouteId(location.pathname) === 'camera';
+  const routeId = getRouteId(location.pathname);
+  const isCameraView = routeId === 'camera';
+  const isMenuPage = NAV_ITEMS.some((item) => item.id === routeId) ||
+    routeId === 'meteorolojik_tahmin' ||
+    routeId === 'ulasim_deniz_mesafeleri' ||
+    routeId === 'ay_dongusu_tarim';
   const [posts, setPosts] = useState<Array<{ id: string; blogSlug: string; title: string; content: string; publishedAt: string; categories: string[]; type: string; isSimulated: boolean }>>([]);
   const [images, setImages] = useState<{ url: string; title: string }[]>([]);
   const [viewMode, setViewMode] = useState<'posts' | 'gallery'>('posts');
@@ -391,6 +432,7 @@ function AppContent() {
   const [activeTitle, setActiveTitle] = useState('');
   const [activeItem, setActiveItem] = useState<NavItem | null>(null);
   const [activeInformationPage, setActiveInformationPage] = useState<InformationPageId | null>(null);
+  const [activeToolPage, setActiveToolPage] = useState<ToolPageId | null>(null);
   const [isNotFound, setIsNotFound] = useState(false);
 
   const closeInformationPage = () => {
@@ -398,7 +440,7 @@ function AppContent() {
     navigate(typeof returnTo === 'string' ? returnTo : lang === 'en' ? '/en/' : '/');
   };
 
-  const getLocalizedPost = (post: any, currentLang: string) => {
+  const getLocalizedPost = (post: ContentPost, currentLang: string, newspaperClipping = '') => {
     const translatedContent =
       currentLang === 'tr'
         ? post.contents?.tr
@@ -407,42 +449,73 @@ function AppContent() {
         : '<p>English translation is not available yet.</p>';
 
     const localizedContent = post.id === 'anilar' && currentLang === 'en'
-      ? `${englishNewspaperClipping}${translatedContent ?? ''}`
+      ? `${newspaperClipping}${translatedContent ?? ''}`
       : translatedContent;
 
     const versionedContent = post.id === 'ulasim_tarife'
       ? localizedContent?.replace('/t1.png', '/t1.png?v=2026-09-07')
       : localizedContent;
 
+    const localizedCategories = Array.isArray(post.categories)
+      ? post.categories
+      : post.categories?.[currentLang as 'tr' | 'en'] ?? post.categories?.en ?? post.categories?.tr ?? [];
+
     return {
       ...post,
-      title: post.titles?.[currentLang] ?? post.titles?.en ?? post.titles?.tr ?? post.title,
-      content: normalizeContentLinks(versionedContent ?? post.content),
-      categories: post.categories?.[currentLang] ?? post.categories?.en ?? post.categories?.tr ?? post.categories ?? [],
+      title: post.titles?.[currentLang as 'tr' | 'en'] ?? post.titles?.en ?? post.titles?.tr ?? post.title ?? '',
+      content: normalizeContentLinks(versionedContent ?? post.content) ?? '',
+      categories: localizedCategories,
     };
   };
 
   // activeItem ref — useEffect içinden güncel değere erişmek için
   const activeItemRef = useRef<NavItem | null>(null);
   activeItemRef.current = activeItem;
+  const loadRequestIdRef = useRef(0);
 
-  const loadPostsForItem = useCallback((item: NavItem, currentLang: string) => {
+  const loadPostsForItem = useCallback(async (item: NavItem, currentLang: string) => {
     if (!item || !item.id || !item.blogSlug) return;
 
-    if (item.type === 'blog') {
-      const selectedPosts = content.posts
-        .filter((post) => post.blogSlug === item.blogSlug)
-        .filter((post) => !item.excludeIds?.includes(post.id))
-        .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+    const requestId = ++loadRequestIdRef.current;
 
-      setPosts(selectedPosts.map((post) => getLocalizedPost(post, currentLang)));
-      setImages(content.galleries[item.blogSlug as keyof typeof content.galleries] ?? []);
-    } else {
+    if (item.id === 'ekoloji') {
+      setPosts([]);
       setImages([]);
-      const selectedPost = content.posts.find(
-        (post) => post.blogSlug === item.blogSlug && post.id === item.postId,
-      );
-      setPosts(selectedPost ? [getLocalizedPost(selectedPost, currentLang)] : []);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const [{ posts: pagePosts, galleries }, newspaperClipping] = await Promise.all([
+        loadPageContent(item.id, item.blogSlug),
+        item.id === 'anilar' && currentLang === 'en'
+          ? import('./data/englishNewspaperClipping').then((module) => module.englishNewspaperClipping)
+          : Promise.resolve(''),
+      ]);
+
+      if (requestId !== loadRequestIdRef.current) return;
+
+      if (item.type === 'blog') {
+        const selectedPosts = pagePosts
+          .filter((post) => post.blogSlug === item.blogSlug)
+          .filter((post) => !item.excludeIds?.includes(post.id))
+          .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+
+        setPosts(selectedPosts.map((post) => getLocalizedPost(post, currentLang, newspaperClipping)));
+        setImages(galleries);
+      } else {
+        setImages([]);
+        const selectedPost = pagePosts.find(
+          (post) => post.blogSlug === item.blogSlug && post.id === item.postId,
+        );
+        setPosts(selectedPost ? [getLocalizedPost(selectedPost, currentLang, newspaperClipping)] : []);
+      }
+    } finally {
+      if (requestId === loadRequestIdRef.current) {
+        setLoading(false);
+      }
     }
   // getLocalizedPost saf bir fonksiyon, bağımlılık gerektirmez
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -474,6 +547,8 @@ function AppContent() {
 
   // Route değiştiğinde içeriği yükle
   useLayoutEffect(() => {
+    loadRequestIdRef.current += 1;
+
     // Path'i al ve normalize et
     let path = location.pathname;
     
@@ -484,10 +559,12 @@ function AppContent() {
     if (path === '' || path === '/' || path === 'en') {
       setIsNotFound(false);
       setActiveInformationPage(null);
+      setActiveToolPage(null);
       setActiveItem(null);
       setActiveTitle('');
       setPosts([]);
       setImages([]);
+      injectStructuredData(generateHomeStructuredData(path === 'en' ? 'en' : 'tr'));
       return;
     }
 
@@ -496,15 +573,37 @@ function AppContent() {
     if (informationPage) {
       setIsNotFound(false);
       setActiveInformationPage(informationPage);
+      setActiveToolPage(null);
       setActiveItem(null);
       setActiveTitle('');
       setPosts([]);
       setImages([]);
       setLoading(false);
+      injectStructuredData(null);
       return;
     }
 
     setActiveInformationPage(null);
+
+    const toolPageId =
+      routeId === 'meteorolojik_tahmin' ||
+      routeId === 'ulasim_deniz_mesafeleri' ||
+      routeId === 'ay_dongusu_tarim'
+        ? routeId
+        : null;
+    if (toolPageId) {
+      setIsNotFound(false);
+      setActiveToolPage(toolPageId);
+      setActiveItem(null);
+      setActiveTitle('');
+      setPosts([]);
+      setImages([]);
+      setLoading(false);
+      injectStructuredData(generateToolStructuredData(toolPageId, lang));
+      return;
+    }
+
+    setActiveToolPage(null);
 
     const itemId = routeId === 'camera' ? 'web' : routeId;
     
@@ -515,68 +614,69 @@ function AppContent() {
       setActiveTitle('');
       setPosts([]);
       setImages([]);
+      injectStructuredData(null);
       return;
     }
 
     // Geçerli route bulundu - 404 durumunu temizle
     setIsNotFound(false);
 
-    const navItemConfig = content.navItems.find(item => item.id === itemId);
-    if (!navItemConfig) return;
+    const navItemConfig = NAV_ITEMS.find(item => item.id === itemId);
+    if (!navItemConfig) {
+      injectStructuredData(null);
+      return;
+    }
 
     const navItem: NavItem = {
       id: navItemConfig.id,
-      type: navItemConfig.type as 'blog' | 'post',
+      type: navItemConfig.type,
       displayName: navItemConfig.id,
-      icon: null as any,
+      icon: null,
       blogSlug: navItemConfig.blogSlug,
       postId: navItemConfig.type === 'post' ? navItemConfig.postId : undefined,
-      excludeIds: 'excludeIds' in navItemConfig && Array.isArray(navItemConfig.excludeIds)
-        ? navItemConfig.excludeIds
-        : undefined,
+      excludeIds: navItemConfig.excludeIds,
     };
 
-    setLoading(true);
     setViewMode('posts');
     setActiveTitle(navItemConfig.id);
     setActiveItem(navItem);
-    loadPostsForItem(navItem, lang);
-    setLoading(false);
+    void loadPostsForItem(navItem, lang);
 
-      // Sayfa yapılandırılmış verisini güncelle
+    // Sayfa yapılandırılmış verisini güncelle
     const metadata = PAGE_METADATA[itemId];
     if (metadata) {
       const schemas = generateStructuredData(itemId, lang, isCameraView);
       injectStructuredData(schemas);
+    } else {
+      injectStructuredData(null);
     }
+
+    return () => {
+      loadRequestIdRef.current += 1;
+    };
   }, [location, lang, loadPostsForItem]);
 
-  // Ana sayfa structured data'sını aktif dile göre ekle
-  useEffect(() => {
-    if (location.pathname === '/' || location.pathname === '') {
-      injectStructuredData(generateHomeStructuredData('tr'));
-    } else if (location.pathname === '/en' || location.pathname === '/en/') {
-      injectStructuredData(generateHomeStructuredData('en'));
-    }
-  }, [location]);
-
-    const handleNavigation = (item: NavItem) => {
-    if (!item || !item.id) {
-      setActiveItem(null);
-      setActiveTitle('');
-      setPosts([]);
-      setImages([]);
-      navigate(lang === 'en' ? '/en/' : '/');
-      return;
-    }
-
-    const route = ROUTES[item.id as RouteId];
-    if (route) {
-      navigate(route[lang]);
-    }
-  };
+  const loadingFallback = (
+    <div className="space-y-6">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="animate-pulse">
+          <div className="h-48 bg-sedef-border/20 rounded-xl" />
+        </div>
+      ))}
+    </div>
+  );
 
   const renderContent = () => {
+    if (activeToolPage === 'meteorolojik_tahmin') {
+      return <Suspense fallback={loadingFallback}><WeatherWidget hideTitle /></Suspense>;
+    }
+    if (activeToolPage === 'ulasim_deniz_mesafeleri') {
+      return <Suspense fallback={loadingFallback}><DistanceCalculator hideTitle /></Suspense>;
+    }
+    if (activeToolPage === 'ay_dongusu_tarim') {
+      return <Suspense fallback={loadingFallback}><MoonCycleWidget hideTitle /></Suspense>;
+    }
+
     if (activeInformationPage) {
       return (
         <article className="space-y-5 text-base leading-relaxed text-sedef-primary [&_a]:text-sedef-accent [&_a:hover]:underline"
@@ -585,18 +685,16 @@ function AppContent() {
     }
 
     if (loading) {
+      return loadingFallback;
+    }
+    if (viewMode === 'gallery') return <Suspense fallback={loadingFallback}><Gallery images={images} /></Suspense>;
+    if (activeItem?.id === 'ekoloji') {
       return (
-        <div className="space-y-6">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="animate-pulse">
-              <div className="h-48 bg-sedef-border/20 rounded-xl" />
-            </div>
-          ))}
-        </div>
+        <Suspense fallback={loadingFallback}>
+          <EcologyPage lang={lang} />
+        </Suspense>
       );
     }
-    if (viewMode === 'gallery') return <Gallery images={images} />;
-    if (activeItem?.id === 'ekoloji') return <EcologyPage lang={lang} />;
     if (posts.length === 0 && activeTitle) {
       return (
         <div className="flex flex-col items-center justify-center py-16 text-center bg-sedef-card-bg border border-dashed border-sedef-border rounded-xl">
@@ -608,7 +706,11 @@ function AppContent() {
     }
     return (
       <div className="space-y-6 w-full">
-        {activeItem?.id === 'ulasim_tarife' && <MetroRouteFinder />}
+        {activeItem?.id === 'ulasim_tarife' && (
+          <Suspense fallback={loadingFallback}>
+            <MetroRouteFinder />
+          </Suspense>
+        )}
         {posts.map((post) => (
           <BlogCard
             key={post.id}
@@ -621,7 +723,7 @@ function AppContent() {
             categories={post.categories}
             type={post.type as 'POST' | 'PAGE'}
             isSimulated={post.isSimulated}
-            hideTitle={['ulasim_tarife', 'sedefada_tarihi', 'guncel_gelismeler', 'videolar', 'kis_baskadir'].includes(post.id)}
+            hideTitle={['ulasim_tarife', 'sedefada_tarihi', 'guncel_gelismeler', 'videolar', 'kis_baskadir', 'iletisim_bilgileri'].includes(post.id)}
           />
         ))}
         {activeItem?.id === 'ulasim_tarife' && (
@@ -629,7 +731,11 @@ function AppContent() {
             <p className="text-sm text-sedef-primary leading-relaxed">{t.ulasimInfoText}</p>
           </div>
         )}
-        {activeItem?.id === 'ulasim_tarife' && <MarmarayWidget />}
+        {activeItem?.id === 'ulasim_tarife' && (
+          <Suspense fallback={null}>
+            <MarmarayWidget />
+          </Suspense>
+        )}
         {activeItem?.id === 'ulasim_tarife' && <FAQSection />}
       </div>
     );
@@ -639,19 +745,39 @@ function AppContent() {
     if (!activeInformationPage) return null;
 
     return (
-      <section className="relative">
-        <button
-          type="button"
-          onClick={closeInformationPage}
-          className="absolute right-0 top-0 inline-flex h-11 w-11 items-center justify-center rounded-full text-sedef-secondary transition-colors hover:bg-sedef-accent/10 hover:text-sedef-accent focus:outline-none focus:ring-2 focus:ring-sedef-accent"
-          aria-label={lang === 'tr' ? 'Bilgilendirme sayfasını kapat' : 'Close information page'}
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
-        <h1 className="pr-12 text-2xl font-bold text-sedef-primary md:text-3xl">
-          {INFORMATION_PAGES[activeInformationPage].title[lang]}
-        </h1>
+      <section>
+        <div className="flex items-start justify-between gap-4">
+          <h1 className="min-w-0 text-2xl font-bold text-sedef-primary md:text-3xl">
+            {INFORMATION_PAGES[activeInformationPage].title[lang]}
+          </h1>
+          <PageCloseButton onClick={closeInformationPage} label={lang === 'tr' ? 'Bilgilendirme sayfasını kapat' : 'Close information page'} />
+        </div>
         <div className="mt-5 rounded-xl border border-sedef-border bg-sedef-card-bg/40 p-6 md:p-8">
+          {renderContent()}
+        </div>
+      </section>
+    );
+  };
+
+  const renderToolPage = () => {
+    if (!activeToolPage) return null;
+
+    const titles: Record<ToolPageId, { tr: string; en: string }> = {
+      meteorolojik_tahmin: { tr: 'Meteorolojik Tahmin', en: 'Weather Forecast' },
+      ulasim_deniz_mesafeleri: { tr: 'Ulaşım ve Deniz Mesafeleri', en: 'Transportation and Sea Distances' },
+      ay_dongusu_tarim: { tr: 'Ay Döngüsü & Tarım Rehberi', en: 'Moon Cycle & Farming Guide' },
+    };
+
+    return (
+      <section className="w-full">
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <h1 className="flex min-w-0 items-center gap-3 text-2xl font-bold text-sedef-primary md:text-3xl">
+            <NavigationIcon id={activeToolPage} className="h-6 w-6 shrink-0 text-sedef-accent" />
+            <span>{titles[activeToolPage][lang]}</span>
+          </h1>
+          <PageCloseButton onClick={() => navigate(ROUTES.home[lang])} label={lang === 'tr' ? 'Sayfayı kapat' : 'Close page'} />
+        </div>
+        <div className="w-full">
           {renderContent()}
         </div>
       </section>
@@ -662,7 +788,9 @@ function AppContent() {
   if (isNotFound) {
     return (
       <>
-        <NotFoundPage />
+        <Suspense fallback={<div className="min-h-screen bg-sedef-bg" />}>
+          <NotFoundPage />
+        </Suspense>
         <Footer />
       </>
     );
@@ -671,75 +799,66 @@ function AppContent() {
   if (isCameraView) {
     return (
       <>
-        <LiveCamera
-          onClose={() => navigate(ROUTES.web[lang])}
-        />
+        <Suspense
+          fallback={(
+            <div className="min-h-screen bg-sedef-bg flex items-center justify-center text-sm text-sedef-secondary">
+              {lang === 'tr' ? 'Canlı kamera yükleniyor...' : 'Loading live camera...'}
+            </div>
+          )}
+        >
+          <LiveCamera
+            onClose={() => navigate(ROUTES.web[lang])}
+          />
+        </Suspense>
         <Footer />
       </>
     );
   }
 
   return (
-    <div className="min-h-screen bg-sedef-bg text-sedef-primary font-inter transition-colors duration-300">
+    <div className={`min-h-screen bg-sedef-bg text-sedef-primary font-inter transition-colors duration-300 ${routeId === 'home' ? '[&>footer]:mt-0' : ''}`}>
       <Header />
-      <div className="-mt-8 md:-mt-12">
-        <HeroBanner />
-      </div>
+      {!isMenuPage && (
+        <div className="-mt-8 md:-mt-12">
+          <HeroBanner />
+        </div>
+      )}
 
-      <div className="flex flex-col md:flex-row gap-10 px-6 pb-6 pt-2 md:px-16 md:pb-16 md:pt-4 max-w-7xl mx-auto">
-        <Navigation 
-          onNavigate={handleNavigation} 
-          activeItem={activeItem} 
-          renderMobileContent={activeInformationPage ? renderInformationPage : renderContent}
-          showMobileContent={Boolean(activeInformationPage)}
-        />
-
-        <main className="hidden md:flex flex-1 flex-col gap-8 min-w-0">
-          {activeInformationPage ? renderInformationPage() : (
+      <div className={`flex flex-col md:flex-row gap-10 px-6 md:px-16 max-w-7xl mx-auto ${routeId === 'home' ? 'pb-6' : 'pb-6 md:pb-16'} ${isMenuPage ? 'pt-[86px] md:pt-[94px]' : 'pt-2 md:pt-4'}`}>
+        <main className="flex flex-1 flex-col gap-8 min-w-0">
+          {routeId === 'home' && (
+            <section className="space-y-4 pt-6 text-sm leading-relaxed text-sedef-primary/90 sm:text-base">
+              {HOME_INTRO[lang].paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              <p><strong>Sedefada.com</strong>{HOME_INTRO[lang].closing}</p>
+            </section>
+          )}
+          {activeInformationPage ? renderInformationPage() : activeToolPage ? renderToolPage() : (
             <>
               {/* Sayfa başlığı - h1 (sadece iç sayfalarda, ana sayfada HeroBanner h1 olarak kullanılıyor) */}
               {activeTitle && (
-                <header className="mb-2">
-                  <h1 className="text-2xl md:text-3xl font-bold text-sedef-primary">
-                    {activeTitle === 'sedefada_tarihi' && (lang === 'tr' ? '🐚 Sedef Adası ve Tarihi' : '🐚 Sedef Island and Its History')}
-                    {activeTitle === 'guncel_gelismeler' && (lang === 'tr' ? 'Güncel Gelişmeler' : 'Current Developments')}
-                    {activeTitle === 'anilar' && (lang === 'tr' ? 'Sedef Adası Anıları' : 'Sedef Island Memories')}
-                    {activeTitle === 'ekoloji' && (lang === 'tr' ? 'Sedef Adası Ekolojisi' : 'Ecology of Sedef Island')}
-                    {activeTitle === 'videolar' && (lang === 'tr' ? 'Sedef Adası Videoları' : 'Sedef Island Videos')}
-                    {activeTitle === 'ulasim_tarife' && (lang === 'tr' ? 'Sedef Adası Ulaşım Rehberi' : 'Transportation Guide to Sedef Island')}
-                    {activeTitle === 'kis_baskadir' && (lang === 'tr' ? 'Sedef Adası\'nda Kış' : 'Winter on Sedef Island')}
-                    {activeTitle === 'web' && (lang === 'tr' ? 'Canlı Marmara Görüntüsü' : 'Live Marmara View')}
-                    {activeTitle === 'iletisim_bilgileri' && (lang === 'tr' ? 'Faydalı Telefonlar' : 'Various Contact Information')}
+                <header className="mb-2 flex items-start justify-between gap-4">
+                  <h1 className="flex min-w-0 items-center gap-3 text-2xl md:text-3xl font-bold text-sedef-primary">
+                    <NavigationIcon id={getRouteId(location.pathname)} className="h-6 w-6 shrink-0 text-sedef-accent" />
+                    <span>
+                      {activeTitle === 'sedefada_tarihi' && (lang === 'tr' ? 'Sedef Adası ve Tarihi' : 'Sedef Island and Its History')}
+                      {activeTitle === 'guncel_gelismeler' && (lang === 'tr' ? 'Güncel Gelişmeler' : 'Current Developments')}
+                      {activeTitle === 'anilar' && (lang === 'tr' ? 'Sedef Adası Anıları' : 'Sedef Island Memories')}
+                      {activeTitle === 'ekoloji' && (lang === 'tr' ? 'Sedef Adası Ekolojisi' : 'Ecology of Sedef Island')}
+                      {activeTitle === 'videolar' && (lang === 'tr' ? 'Sedef Adası Videoları' : 'Sedef Island Videos')}
+                      {activeTitle === 'ulasim_tarife' && (lang === 'tr' ? 'Sedef Adası Ulaşım Rehberi' : 'Transportation Guide to Sedef Island')}
+                      {activeTitle === 'kis_baskadir' && (lang === 'tr' ? 'Sedef Adası\'nda Kış' : 'Winter on Sedef Island')}
+                      {activeTitle === 'web' && (lang === 'tr' ? 'Canlı Marmara Görüntüsü' : 'Live Marmara View')}
+                      {activeTitle === 'iletisim_bilgileri' && (lang === 'tr' ? 'Faydalı Telefonlar' : 'Various Contact Information')}
+                    </span>
                   </h1>
-                  {/* Breadcrumb */}
-                  <nav className="mt-2 text-sm text-sedef-secondary" aria-label="Breadcrumb">
-                    <ol className="flex items-center gap-2">
-                      <li>
-                        <a href={lang === 'en' ? '/en/' : '/'} className="hover:text-sedef-accent transition-colors">
-                          {lang === 'tr' ? 'Ana Sayfa' : 'Home'}
-                        </a>
-                      </li>
-                      <li className="text-sedef-accent/40">/</li>
-                      <li className="text-sedef-primary font-medium">
-                        {activeTitle === 'sedefada_tarihi' && (lang === 'tr' ? 'Tarihçe' : 'History')}
-                        {activeTitle === 'guncel_gelismeler' && (lang === 'tr' ? 'Güncel Gelişmeler' : 'Current Developments')}
-                        {activeTitle === 'anilar' && (lang === 'tr' ? 'Anılar' : 'Memories')}
-                        {activeTitle === 'ekoloji' && (lang === 'tr' ? 'Ekoloji' : 'Ecology')}
-                        {activeTitle === 'videolar' && (lang === 'tr' ? 'Videolar' : 'Videos')}
-                        {activeTitle === 'ulasim_tarife' && (lang === 'tr' ? 'Ulaşım' : 'Transportation')}
-                        {activeTitle === 'kis_baskadir' && (lang === 'tr' ? 'Kış' : 'Winter')}
-                        {activeTitle === 'web' && (lang === 'tr' ? 'Canlı Görüntü' : 'Live View')}
-                        {activeTitle === 'iletisim_bilgileri' && (lang === 'tr' ? 'İletişim Bilgisi' : 'Contact Info')}
-                      </li>
-                    </ol>
-                  </nav>
+                  <PageCloseButton onClick={() => navigate(ROUTES.home[lang])} label={lang === 'tr' ? 'Sayfayı kapat' : 'Close page'} />
                 </header>
               )}
-              {renderContent()}
+              {routeId !== 'home' && renderContent()}
           
           {/* Internal linking - İlgili içerikler */}
           {activeTitle && (
-            <aside className="mt-4 pt-6 border-t border-sedef-border" aria-label="İlgili içerikler">
+            <aside className="hidden md:block mt-4 pt-6 border-t border-sedef-border" aria-label="İlgili içerikler">
               <h3 className="text-sm font-semibold text-sedef-secondary mb-3 uppercase tracking-wider">
                 {lang === 'tr' ? 'İlgili İçerikler' : 'Related Content'}
               </h3>
@@ -779,8 +898,6 @@ function AppContent() {
           )}
         </main>
 
-        {/* Mobil görünüm */}
-        <div className="md:hidden w-full px-2" />
       </div>
 
       <Footer />
@@ -837,6 +954,7 @@ function AppWrapper() {
     ? {
         title: `${informationPage.title[lang]} | Sedefada.com`,
         description: informationPage.description[lang],
+        ogLocale: (lang === 'en' ? 'en_US' : 'tr_TR') as 'tr_TR' | 'en_US',
         canonicalUrl: lang === 'tr' ? informationPageTurkishUrl : informationPageEnglishUrl,
         alternateUrls: {
           tr: informationPageTurkishUrl,
@@ -859,6 +977,7 @@ function AppWrapper() {
   useSEO(isNotFoundPage ? {
     title: lang === 'tr' ? 'Sayfa Bulunamadı - 404 | sedefada.com' : 'Page Not Found - 404 | sedefada.com',
     description: lang === 'tr' ? 'Aradığınız sayfa bulunamadı.' : 'The page you are looking for could not be found.',
+    ogLocale: lang === 'en' ? 'en_US' : 'tr_TR',
     noIndex: true
   } : informationPageSeoData ?? getPageSEO(getActiveItemId(), lang, cameraSeoData));
 

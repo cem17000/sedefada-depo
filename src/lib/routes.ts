@@ -14,6 +14,9 @@ export const ROUTES = {
   iletisim_bilgileri: { tr: '/cesitli-iletisim-bilgisi/', en: '/en/useful-contacts/' },
   about: { tr: '/site-hakkinda-iletisim/', en: '/en/about-contact/' },
   privacy: { tr: '/gizlilik-cerezler/', en: '/en/privacy-cookies/' },
+  meteorolojik_tahmin: { tr: '/meteorolojik-tahmin/', en: '/en/weather-forecast/' },
+  ulasim_deniz_mesafeleri: { tr: '/ulasim-deniz-mesafeleri/', en: '/en/sea-distances/' },
+  ay_dongusu_tarim: { tr: '/ay-dongusu-tarim-rehberi/', en: '/en/moon-cycle-farming-guide/' },
 } as const;
 
 export type RouteId = keyof typeof ROUTES;
